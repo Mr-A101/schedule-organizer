@@ -39,9 +39,13 @@ function toBase64Utf8(str) {
 }
 
 /**
- * دالة تُحقن داخل صفحة البوابة (أو الـ iframes التابعة لها) لاستخراج المقررات المطروحة
+ * دالة تُحقن داخل صفحة البوابة (أو الـ iframes التابعة لها) لاستخراج المقررات المطروحة.
+ * تمر على كل صفحات الجدول بالضغط على زر "التالي" حتى تنتهي الصفحات.
+ * يجب أن تكون الدالة مكتفية بذاتها (كل الدوال المساعدة داخلها).
  */
-function scrapeOfferedCoursesFromPage() {
+async function scrapeOfferedCoursesFromPage() {
+  const MAX_PAGES = 80;
+
   const DAY_PATTERNS = [
     { id: 'sun', regex: /(?:الأحد|الاحد|(?<![ء-ي])(?:أحد|احد)|(?:^|[\s،,;/])ح(?=$|[\s،,;/]))/ },
     { id: 'mon', regex: /(?:الإثنين|الاثنين|(?<![ء-ي])(?:إثنين|اثنين)|(?:^|[\s،,;/])ن(?=$|[\s،,;/]))/ },
@@ -49,6 +53,8 @@ function scrapeOfferedCoursesFromPage() {
     { id: 'wed', regex: /(?:الأربعاء|الاربعاء|(?<![ء-ي])(?:أربعاء|اربعاء)|(?:^|[\s،,;/])ر(?=$|[\s،,;/]))/ },
     { id: 'thu', regex: /(?:الخميس|(?<![ء-ي])خميس|(?:^|[\s،,;/])خ(?=$|[\s،,;/]))/ },
   ];
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function normalizeDigits(value) {
     return String(value || '').replace(/[٠-٩۰-۹]/g, (digit) =>
@@ -168,11 +174,30 @@ function scrapeOfferedCoursesFromPage() {
     return blocks;
   }
 
-  const docs = collectDocs(window);
+  // ---------- تجميع النتائج مع منع التكرار بين الصفحات ----------
   const extracted = [];
   const rawSampleRows = [];
+  const seenKeys = new Set();
+  const notes = [];
+  let foundCount = 0; // عدد الشعب المقروءة (حتى المكررة)، لمعرفة هل الصفحة فيها جدول مقررات
+  let pagesScraped = 0;
+  let stopReason = '';
 
-  for (const doc of docs) {
+  function addCourse(item) {
+    foundCount++;
+    const key = `${item.code}::${item.name}::${item.crn}::${item.blocks
+      .map((b) => `${b.day}${b.startPeriod}-${b.endPeriod}${b.type}`)
+      .sort()
+      .join('|')}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    item.id = `ext-${String(item.crn).replace(/\s+/g, '')}-${extracted.length}`;
+    extracted.push(item);
+  }
+
+  // قراءة الجداول الظاهرة حالياً في المستند. ترجع عدد الشعب التي تم التعرف عليها
+  function scrapeTablesOnce(doc) {
+    const before = foundCount;
     const tables = Array.from(doc.querySelectorAll('table'));
     for (const table of tables) {
       const rows = Array.from(table.querySelectorAll('tr'));
@@ -234,8 +259,7 @@ function scrapeOfferedCoursesFromPage() {
             blocks.push({ day: day.id, startPeriod: sorted[0], endPeriod: sorted.length > 1 ? sorted[sorted.length - 1] : sorted[0], type, ...(room ? { room } : {}) });
           }
           if (blocks.length) {
-            extracted.push({
-              id: `ext-${normalizeDigits(sectionMatch?.[1] || idx + 1)}-${extracted.length}`,
+            addCourse({
               code, name, crn: normalizeDigits(sectionMatch?.[1] || String(idx + 1)),
               hours: Math.max(1, Math.min(6, parseInt(normalizeDigits(cells[1]), 10) || 2)),
               instructor: cells[4] || '',
@@ -259,22 +283,162 @@ function scrapeOfferedCoursesFromPage() {
 
         const blocks = parseBlocks(dayText, timeText, fullRowText);
         if (blocks.length > 0 && name) {
-          extracted.push({
-            id: `ext-${String(crn).replace(/\s+/g, '')}-${extracted.length}`, 
-            code,
-            name,
-            crn,
-            hours,
-            instructor,
-            closed,
-            blocks,
-          });
+          addCourse({ code, name, crn, hours, instructor, closed, blocks });
         }
       });
     }
+    return foundCount - before;
   }
 
-  return { extracted, rawSampleRows };
+  // ---------- التنقل بين الصفحات ----------
+  function tableSignature(doc) {
+    return Array.from(doc.querySelectorAll('table tr'))
+      .map((tr) => tr.innerText.trim())
+      .join('\n');
+  }
+
+  function isVisible(el) {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  // تعطيل حقيقي (خاصية disabled أو aria-disabled)
+  function isHardDisabled(el) {
+    return Boolean(
+      el.disabled ||
+        el.getAttribute('aria-disabled') === 'true' ||
+        el.closest('[disabled], [aria-disabled="true"]')
+    );
+  }
+
+  // تعطيل بالشكل فقط (class)، قد يكون خاطئاً فنجرّب الضغط قبل الحكم
+  function isSoftDisabled(el) {
+    return Boolean(
+      /(^|\s|-|_)disabled(\s|-|_|$)/i.test(el.className?.toString?.() || '') ||
+        el.closest('.disabled, li.disabled, li.is-disabled')
+    );
+  }
+
+  function isDisabled(el) {
+    return isHardDisabled(el) || isSoftDisabled(el);
+  }
+
+  const snippet = (el) => (el ? el.outerHTML.replace(/\s+/g, ' ').slice(0, 220) : '');
+
+  const labelOf = (el) =>
+    `${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''} ${el.getAttribute('rel') || ''} ${(el.innerText || '').trim()}`;
+  const NEXT_RE = /next|التالي|التالية|[›»>]/i;
+  const PREV_RE = /prev|previous|back|السابق|السابقة|[‹«<]/i;
+
+  // أزرار الترقيم المحتملة مرتبة من اليسار لليمين
+  function findPagerButtons(doc) {
+    const all = Array.from(doc.querySelectorAll('button, a, [role="button"]')).filter(isVisible);
+    let cands = all.filter((el) =>
+      el.closest('nav, [class*="pagina" i], [class*="pager" i], [aria-label*="pagina" i], [aria-label*="صفحات"]')
+    );
+    if (cands.length === 0) {
+      // بديل: أزرار قصيرة النص تحت آخر جدول
+      const tables = Array.from(doc.querySelectorAll('table'));
+      const lastTable = tables[tables.length - 1];
+      if (!lastTable) return [];
+      const bottom = lastTable.getBoundingClientRect().bottom;
+      cands = all.filter(
+        (el) => el.getBoundingClientRect().top >= bottom - 2 && (el.innerText || '').trim().length <= 3
+      );
+    }
+    return cands.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  }
+
+  function pickNext(cands, st) {
+    if (cands.length === 0) return null;
+    const byLabel = cands.filter((el) => NEXT_RE.test(labelOf(el)) && !PREV_RE.test(labelOf(el)));
+    if (byLabel.length === 1) return byLabel[0];
+
+    if (st.pos == null) {
+      // في الصفحة الأولى يكون زر "السابق" معطلاً، فالمفعّل الوحيد هو "التالي"
+      const enabled = cands.filter((el) => !isDisabled(el));
+      if (cands.length >= 2 && enabled.length === 1) {
+        st.pos = cands.indexOf(enabled[0]) === cands.length - 1 ? 'last' : 'first';
+      } else {
+        st.pos = 'last';
+      }
+    }
+    return st.pos === 'last' ? cands[cands.length - 1] : cands[0];
+  }
+
+  // ينتظر حتى يتغير الجدول ثم يستقر (لأن البيانات قد تأتي من الخادم ببطء)
+  async function waitForChange(doc, oldSig, timeout = 10000) {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      await sleep(150);
+      const s = tableSignature(doc);
+      if (s && s !== oldSig) {
+        let cur = s;
+        while (Date.now() - start < timeout) {
+          await sleep(350);
+          const again = tableSignature(doc);
+          if (again === cur) return true;
+          cur = again;
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function scrapeDocAllPages(doc) {
+    const st = { pos: null };
+    const seenSigs = new Set();
+
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const sig = tableSignature(doc);
+      if (seenSigs.has(sig)) {
+        stopReason = `تكرر محتوى الصفحة ${page} (رجعنا لصفحة سبق سحبها).`;
+        break;
+      }
+      seenSigs.add(sig);
+
+      const found = scrapeTablesOnce(doc);
+      if (found === 0) {
+        if (page === 1) return; // لا يوجد جدول مقررات في هذا المستند
+        stopReason = `الصفحة ${page} لم أتعرف فيها على أي مقرر. بداية نصها: ${sig.slice(0, 120).replace(/\s+/g, ' ')}`;
+        break;
+      }
+      pagesScraped++;
+
+      const cands = findPagerButtons(doc);
+      const next = pickNext(cands, st);
+      if (!next) {
+        stopReason = `لم أجد أزرار تنقل في الصفحة ${page}.`;
+        break;
+      }
+      if (isHardDisabled(next)) {
+        // آخر صفحة (أو الزر المختار خاطئ)
+        stopReason = `زر التالي معطّل في الصفحة ${page}: ${snippet(next)}`;
+        break;
+      }
+
+      const soft = isSoftDisabled(next);
+      next.scrollIntoView({ block: 'center' });
+      next.click();
+      const changed = await waitForChange(doc, sig, soft ? 3000 : 10000);
+      if (!changed) {
+        stopReason = soft
+          ? `انتهت الصفحات عند ${page} (الزر معطّل شكلياً ولم يتغير الجدول).`
+          : `ضغطت التالي في الصفحة ${page} لكن الجدول لم يتغير: ${snippet(next)}`;
+        break;
+      }
+      if (page === MAX_PAGES) stopReason = `وصلت للحد الأقصى ${MAX_PAGES} صفحة.`;
+    }
+  }
+
+  const docs = collectDocs(window);
+  for (const doc of docs) {
+    await scrapeDocAllPages(doc);
+  }
+  if (stopReason) notes.push(`سبب التوقف: ${stopReason}`);
+
+  return { extracted, rawSampleRows, pages: pagesScraped, notes };
 }
 
 async function runExtract() {
@@ -283,17 +447,24 @@ async function runExtract() {
     throw new Error('لم يتم العثور على تبويب نشط.');
   }
 
+  showStatus('جاري سحب كل الصفحات... لا تغلق هذه النافذة.');
+
   const [{ result }] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     func: scrapeOfferedCoursesFromPage,
   });
 
-  return result || { extracted: [], rawSampleRows: [] };
+  return result || { extracted: [], rawSampleRows: [], pages: 0, notes: [] };
+}
+
+function pagesSuffix(pages, notes) {
+  const extra = notes && notes.length ? ` (${notes.join(' ')})` : '';
+  return `من ${pages} صفحة${extra}`;
 }
 
 document.getElementById('send-btn').addEventListener('click', async () => {
   try {
-    const { extracted, rawSampleRows } = await runExtract();
+    const { extracted, rawSampleRows, pages, notes } = await runExtract();
     if (extracted.length === 0) {
       showStatus(
         rawSampleRows.length > 0
@@ -311,7 +482,7 @@ document.getElementById('send-btn').addEventListener('click', async () => {
       return;
     }
     await chrome.tabs.create({ url: `${baseUrl}/#import=${payload}` });
-    showStatus(`تم سحب ${extracted.length} شعبة وفتحها في مُنظّم الجدول!`);
+    showStatus(`تم سحب ${extracted.length} شعبة ${pagesSuffix(pages, notes)} وفتحها في مُنظّم الجدول!`);
   } catch (err) {
     showStatus(`حدث خطأ: ${err.message}`, true);
   }
@@ -319,13 +490,13 @@ document.getElementById('send-btn').addEventListener('click', async () => {
 
 document.getElementById('copy-json-btn').addEventListener('click', async () => {
   try {
-    const { extracted } = await runExtract();
+    const { extracted, pages, notes } = await runExtract();
     if (extracted.length === 0) {
       showStatus('لم يتم استخراج شعب صالحة من هذه الصفحة.', true);
       return;
     }
     await navigator.clipboard.writeText(JSON.stringify(extracted, null, 2));
-    showStatus(`تم نسخ ${extracted.length} شعبة بصيغة JSON!`);
+    showStatus(`تم نسخ ${extracted.length} شعبة ${pagesSuffix(pages, notes)} بصيغة JSON!`);
   } catch (err) {
     showStatus(`حدث خطأ: ${err.message}`, true);
   }
