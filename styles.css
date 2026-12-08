@@ -1190,3 +1190,19 @@ textarea:focus-visible {
     display: block;
   }
 }
+/* Creator Signature */
+.creator-credit {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.2px;
+}
+
+.creator-credit strong {
+  color: var(--primary);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
