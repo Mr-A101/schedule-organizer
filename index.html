@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُنظّم الجدول الجامعي التفاعلي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-icon" aria-hidden="true">📅</div>
+        <div>
+          <h1>مُنظّم الجدول الجامعي</h1>
+          <p class="subtitle">اضغط على أي خانة وقت في الجدول لتصفية المحاضرات المتاحة فوراً</p>
+        </div>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="stat-pill">
+          <span class="stat-label">المواد</span>
+          <strong id="stat-courses">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">الشعب</span>
+          <strong id="stat-sections">0</strong>
+        </div>
+        <div class="stat-pill stat-pill--accent">
+          <span class="stat-label">الساعات</span>
+          <strong id="stat-hours">0</strong>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-load-sample" class="btn btn-secondary" title="استعادة الجدول التجريبي">
+          جدول تجريبي
+        </button>
+        <button id="btn-clear-schedule" class="btn btn-ghost" title="تفريغ الجدول للبدء من جديد">
+          تفريغ الجدول
+        </button>
+        <button id="btn-import-modal" class="btn btn-secondary">
+          استيراد / إضافة مواد
+        </button>
+        <button id="btn-copy-crns" class="btn btn-primary">
+          نسخ أرقام الشعب
+        </button>
+        <button id="btn-print" class="btn btn-outline" title="طباعة الجدول الأسبوعي">
+          طباعة الجدول
+        </button>
+        <button id="btn-print-list" class="btn btn-outline" title="طباعة قائمة المواد المسجلة للتسجيل في موقع الجامعة">
+          طباعة قائمة التسجيل
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Schedule Grid Section -->
+      <section class="schedule-section" aria-label="الجدول الأسبوعي">
+        <div class="grid-toolbar">
+          <div class="grid-hint">
+            <span class="hint-dot"></span>
+            <span>اضغط على أي خانة فاضية (أو اسحب لتحديد أكثر من فترة) لعرض المواد المناسبة</span>
+          </div>
+          <div class="grid-selection-badge" id="selection-badge" hidden>
+            <span id="selection-badge-text"></span>
+            <button id="btn-clear-slot" class="badge-close" title="إلغاء تحديد الوقت">&times;</button>
+          </div>
+        </div>
+
+        <div class="grid-wrapper">
+          <div id="schedule-grid" class="schedule-grid" role="grid" aria-label="شبكة الجدول الأسبوعي">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Panel: Available Courses -->
+      <aside class="side-panel" aria-label="المواد المتاحة">
+        <div class="panel-header">
+          <div>
+            <h2 id="panel-title">كل المواد المتاحة</h2>
+            <p id="panel-subtitle" class="panel-subtitle">اختر خانة وقت من الجدول أو ابحث مباشرة</p>
+          </div>
+          <span id="panel-count" class="count-badge">0</span>
+        </div>
+
+        <div class="panel-filters">
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="ابحث باسم المادة، الرمز، أو رقم الشعبة..."
+          />
+          <div class="filter-row">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-hide-conflicts" checked />
+              <span>إخفاء المتعارضة</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-hide-enrolled" checked />
+              <span>إخفاء المسجلة</span>
+            </label>
+          </div>
+          <div class="type-tabs" role="tablist">
+            <button class="type-tab active" data-type="all">الكل</button>
+            <button class="type-tab" data-type="نظري">نظري</button>
+            <button class="type-tab" data-type="عملي">عملي</button>
+          </div>
+        </div>
+
+        <div id="available-list" class="available-list">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Enrolled Summary Footer -->
+        <div class="enrolled-drawer">
+          <div class="enrolled-header">
+            <h3>المواد المسجلة في الجدول</h3>
+            <span id="enrolled-count" class="count-badge count-badge--sm">0</span>
+          </div>
+          <div id="enrolled-list" class="enrolled-list">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Course Info / Action Modal -->
+  <div id="course-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+      <div class="modal-header">
+        <h3 id="course-modal-title">تفاصيل الشعبة</h3>
+        <button class="modal-close" data-close-modal="course-modal">&times;</button>
+      </div>
+      <div id="course-modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="btn-remove-from-modal" class="btn btn-danger">حذف من الجدول</button>
+        <button class="btn btn-secondary" data-close-modal="course-modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import / Add Courses Modal -->
+  <div id="import-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card--lg" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+      <div class="modal-header">
+        <h3 id="import-modal-title">استيراد أو إضافة مواد للكتالوج</h3>
+        <button class="modal-close" data-close-modal="import-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-tabs">
+          <button class="import-tab active" data-import-tab="paste">لصق من البوابة / JSON</button>
+          <button class="import-tab" data-import-tab="manual">إضافة يدوية سريعة</button>
+          <button class="import-tab" data-import-tab="extension">إضافة المتصفح (سحب تلقائي)</button>
+        </div>
+
+        <!-- Tab 1: Paste -->
+        <div id="tab-paste" class="import-pane active">
+          <p class="help-text">
+            تقدر تلصق هنا بيانات `JSON` من إضافة المتصفح، أو تنسخ سطور جدول المواد من بوابة الجامعة وتلصقها مباشرة (أو تعدل الصيغة النصية البسيطة):
+          </p>
+          <textarea
+            id="import-textarea"
+            class="code-textarea"
+            dir="auto"
+            rows="8"
+            placeholder='مثال نصي بسيط (سطر لكل شعبة):
+401 مدن | هندسة الأساسات | 11245 | نظري | الأحد 1-2، الأربعاء 1 | 3 ساعات
+أو الصق مصفوفة JSON المستخرجة من إضافة المتصفح...'
+          ></textarea>
+          <div class="import-actions">
+            <button id="btn-parse-import" class="btn btn-primary">استيراد وإضافة للكتالوج</button>
+            <button id="btn-export-json" class="btn btn-outline">تصدير الكتالوج الحالي JSON</button>
+          </div>
+          <div id="import-feedback" class="import-feedback" hidden></div>
+        </div>
+
+        <!-- Tab 2: Manual Add -->
+        <div id="tab-manual" class="import-pane" hidden>
+          <form id="manual-course-form" class="manual-form">
+            <div class="form-grid">
+              <label>
+                <span>اسم المادة *</span>
+                <input type="text" id="m-name" required placeholder="مثال: هندسة الأساسات" />
+              </label>
+              <label>
+                <span>رمز المادة</span>
+                <input type="text" id="m-code" placeholder="مثال: CE 431" />
+              </label>
+              <label>
+                <span>رقم الشعبة / CRN *</span>
+                <input type="text" id="m-crn" required placeholder="مثال: 14502" />
+              </label>
+              <label>
+                <span>النوع</span>
+                <select id="m-type">
+                  <option value="نظري">نظري</option>
+                  <option value="عملي">عملي</option>
+                </select>
+              </label>
+              <label>
+                <span>الساعات</span>
+                <input type="number" id="m-hours" value="3" min="1" max="6" />
+              </label>
+              <label>
+                <span>اسم المحاضر (اختياري)</span>
+                <input type="text" id="m-instructor" placeholder="د. ..." />
+              </label>
+            </div>
+
+            <div class="manual-slots-box">
+              <div class="manual-slots-header">
+                <span>أوقات الشعبة (اضغط لإضافة فترة)</span>
+                <button type="button" id="btn-add-slot-row" class="btn btn-sm btn-secondary">+ إضافة موعد</button>
+              </div>
+              <div id="manual-slots-list" class="manual-slots-list"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">حفظ المادة في الكتالوج</button>
+          </form>
+        </div>
+
+        <!-- Tab 3: Extension Guide -->
+        <div id="tab-extension" class="import-pane" hidden>
+          <div class="ext-guide">
+            <h4>كيف تسحب المواد تلقائياً من بوابة الجامعة؟</h4>
+            <p>أرفقنا لك مجلد إضافة متصفح جاهز داخل المشروع في المسار <code>extension/</code>:</p>
+            <ol>
+              <li>افتح <code>chrome://extensions</code> (أو <code>edge://extensions</code>) في المتصفح.</li>
+              <li>فعّل <strong>وضع المطور (Developer mode)</strong> من الأعلى.</li>
+              <li>اضغط <strong>تحميل إضافة غير مضغوطة (Load unpacked)</strong> واختر مجلد <code>extension</code>.</li>
+              <li>ادخل صفحة تسجيل المواد في بوابة الجامعة واضغط على أيقونة الإضافة لسحب الجدول والمواد المتاحة بصيغة <code>JSON</code> ولصقها هنا بضغطة زر.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- قائمة التسجيل: تظهر عند الطباعة فقط -->
+  <section id="print-list" class="print-list" aria-hidden="true"></section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "ساحب المقررات المطروحة - مُنظّم الجدول",
+  "version": "1.2.0",
+  "description": "يسحب المقررات المطروحة وأرقام الفترات من بوابة الجامعة ويرسلها مباشرة إلى مُنظّم الجدول التفاعلي.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "سحب المقررات المطروحة"
+  }
+}
