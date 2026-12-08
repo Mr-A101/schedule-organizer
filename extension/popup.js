@@ -2,7 +2,7 @@ const statusEl = document.getElementById('status');
 const appUrlInput = document.getElementById('app-url');
 
 // عدّل هذا الرابط إلى رابط موقعك على GitHub Pages قبل نشر الإضافة
-const DEFAULT_APP_URL = 'https://YOUR-USERNAME.github.io/YOUR-REPO';
+const DEFAULT_APP_URL = 'https://mr-a101.github.io/schedule-organizer';
 
 try {
   appUrlInput.value = localStorage.getItem('appUrl') || DEFAULT_APP_URL;
