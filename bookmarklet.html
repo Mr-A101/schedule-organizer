@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>تثبيت ساحب المقررات للجوال والآيباد</title>
+<style>
+  :root { --primary:#0f766e; --border:#e2e8f0; --muted:#64748b; --text:#0f172a; --bg:#f4f6f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.8 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:16px 14px 40px; }
+  h1 { font-size:1.3rem; margin:8px 0 4px; }
+  h2 { font-size:1.05rem; margin:0 0 8px; }
+  p { margin:0 0 10px; }
+  .lead { color:var(--muted); font-size:.95rem; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin:14px 0; }
+  ol { margin:0; padding-right:22px; }
+  li { margin-bottom:6px; }
+  button.copy { width:100%; padding:14px; font:inherit; font-weight:700; color:#fff; background:var(--primary); border:0; border-radius:12px; cursor:pointer; }
+  button.copy:active { opacity:.85; }
+  #state { min-height:1.6em; margin-top:8px; font-weight:600; color:var(--primary); }
+  textarea { width:100%; height:92px; margin-top:10px; padding:8px; direction:ltr; text-align:left; font:12px/1.4 monospace; border:1px solid var(--border); border-radius:10px; background:#f8fafc; color:var(--muted); }
+  .note { background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:10px 14px; font-size:.92rem; }
+  a.bm { display:inline-block; padding:8px 14px; background:#ecfeff; border:1px dashed var(--primary); border-radius:10px; color:var(--primary); font-weight:700; text-decoration:none; }
+  code { background:#f1f5f9; padding:1px 6px; border-radius:6px; direction:ltr; unicode-bidi:isolate; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ساحب المقررات للجوال والآيباد</h1>
+  <p class="lead">الإضافات ما تشتغل في متصفحات الجوال، فهذي البديلة: زر في المفضلة يسحب كل صفحات المقررات المطروحة ويفتحها في مُنظّم الجدول.</p>
+
+  <div class="card">
+    <h2>الخطوة 1: انسخ الكود</h2>
+    <button class="copy" id="copy" type="button">نسخ الكود</button>
+    <div id="state" role="status"></div>
+    <textarea id="code" readonly spellcheck="false" aria-label="كود الإشارة المرجعية">javascript:(async()=&gt;{if(window.__sb)return;window.__sb=1;const APP='https://mr-a101.github.io/schedule-organizer';const D=[['sun',/الأحد|الاحد/],['mon',/الإثنين|الاثنين/],['tue',/الثلاثاء/],['wed',/الأربعاء|الاربعاء/],['thu',/الخميس/]];const nd=s=&gt;String(s||'').replace(/[٠-٩]/g,d=&gt;'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const sl=t=&gt;new Promise(r=&gt;setTimeout(r,t));const box=document.createElement('div');box.dir='rtl';box.style.cssText='position:fixed;top:10px;left:10px;right:10px;max-width:420px;margin:auto;z-index:2147483647;background:white;color:black;border:1px solid gray;border-radius:12px;padding:14px;font:14px/1.7 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px';const msg=document.createElement('div');box.appendChild(msg);document.body.appendChild(box);msg.textContent='جاري سحب كل الصفحات... لا تغلق الصفحة.';const mk=(t,f,pr)=&gt;{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:12px;border-radius:10px;font-size:15px;font-weight:700;border:1px solid rgb(15,118,110);background:'+(pr?'rgb(15,118,110)':'rgb(241,245,249)')+';color:'+(pr?'white':'black');b.onclick=f;box.appendChild(b);};const close=()=&gt;{box.remove();window.__sb=0;};const out=[],seen=new Set();let pages=0,why='';const sig=()=&gt;[...document.querySelectorAll('table tr')].map(r=&gt;r.innerText).join('|');function scrape(){let n=0;document.querySelectorAll('table tr').forEach((tr,i)=&gt;{const c=[...tr.children].map(x=&gt;x.innerText.trim());if(c.length!==5||c[0].indexOf('\n')&lt;0)return;const m=c[0].split('\n').map(v=&gt;v.trim()).filter(Boolean);const s=c[3].split('\n').map(v=&gt;v.trim()).filter(Boolean);const code=m.find(v=&gt;/^[A-Za-z]{1,5}\s*\d{2,5}$/.test(v))||'';const sec=nd(m.join(' ')).match(/(?:الشعبة|شعبة)\s*(\d+)/);const type=m.some(v=&gt;/عملي|معمل|تمارين/.test(v))?'عملي':'نظري';const blocks=[];s.forEach((l,k)=&gt;{const d=D.find(x=&gt;x[1].test(l));if(!d)return;const q=[...new Set((nd(s[k+1]).match(/\d+/g)||[]).map(Number).filter(x=&gt;x&gt;=1&amp;&amp;x&lt;=13))].sort((a,b)=&gt;a-b);if(!q.length)return;const room=/قاعة|القاعة/.test(s[k+2]||'')?(s[k+3]||''):'';let st=q[0],pv=q[0];const add=(a,z)=&gt;{const b={day:d[0],startPeriod:a,endPeriod:z,type};if(room&amp;&amp;room!=='-')b.room=room;blocks.push(b);};for(let i=1;i&lt;q.length;i++){if(q[i]!==pv+1){add(st,pv);st=q[i];}pv=q[i];}add(st,pv);});if(!blocks.length)return;n++;const o={code:code,name:m[0],crn:sec?sec[1]:String(i),hours:Math.max(1,Math.min(6,parseInt(nd(c[1]))||2)),instructor:c[4]||'',closed:/مغلق|مغلقة|مكتمل|غير متاح/.test(c[2]),blocks:blocks};const key=o.code+'|'+o.crn+'|'+JSON.stringify(blocks);if(seen.has(key))return;seen.add(key);o.id='ext-'+o.crn+'-'+out.length;out.push(o);});return n;}try{for(let p=1;p&lt;=80;p++){const sg=sig();if(!scrape()){why=p&gt;1?'لم أتعرف على مقررات في الصفحة '+p:'';break;}pages++;const nx=[...document.querySelectorAll('.ui-paginator-next')].find(e=&gt;!e.closest('.ui-state-disabled')&amp;&amp;e.getBoundingClientRect().width&gt;0);if(!nx){why='انتهت الصفحات';break;}nx.click();const t=Date.now();let ok=0;while(Date.now()-t&lt;10000){await sl(200);if(sig()!==sg){ok=1;break;}}if(!ok){why='الجدول لم يتغير بعد الضغط على التالي (صفحة '+p+')';break;}let cur=sig();while(Date.now()-t&lt;10000){await sl(350);const a=sig();if(a===cur)break;cur=a;}}}catch(e){why='خطأ: '+e.message;}if(!out.length){msg.textContent='ما لقيت مقررات. افتح صفحة المقررات المطروحة ثم أعد المحاولة.'+(why?' ('+why+')':'');mk('إغلاق',close,0);return;}msg.textContent='تم سحب '+out.length+' شعبة من '+pages+' صفحة.'+(why?' ('+why+')':'');const url=APP+'/\x23import='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(out)))));mk('فتح في مُنظّم الجدول',()=&gt;{window.open(url,'_blank')||(location.href=url);},1);mk('نسخ JSON',()=&gt;{navigator.clipboard.writeText(JSON.stringify(out,null,2)).then(()=&gt;{msg.textContent='تم نسخ '+out.length+' شعبة.';},()=&gt;{msg.textContent='تعذر النسخ.';});},0);mk('إغلاق',close,0);})();</textarea>
+  </div>
+
+  <div class="card">
+    <h2>الخطوة 2: أنشئ الإشارة المرجعية</h2>
+    <p><strong>آيباد / آيفون (Safari):</strong></p>
+    <ol>
+      <li>اضغط زر المشاركة ← <strong>إضافة إشارة مرجعية</strong> (Add Bookmark)، وسمّها <code>سحب المقررات</code> واحفظها في المفضلة.</li>
+      <li>افتح الإشارات المرجعية ← <strong>تعديل</strong> ← اضغط الإشارة اللي أنشأتها.</li>
+      <li>امسح العنوان القديم وألصق الكود اللي نسخته في خانة العنوان، ثم <strong>تم</strong>.</li>
+    </ol>
+    <p style="margin-top:12px"><strong>أندرويد (كروم):</strong></p>
+    <ol>
+      <li>افتح أي صفحة، ثم القائمة (⋮) ← النجمة لإضافة إشارة مرجعية.</li>
+      <li>افتح الإشارات المرجعية ← الإشارة ← <strong>تعديل</strong>، سمّها <code>سحب المقررات</code> وألصق الكود في خانة العنوان (URL).</li>
+    </ol>
+    <p style="margin-top:12px"><strong>كمبيوتر:</strong> اسحب هذا الزر إلى شريط الإشارات: <a class="bm" href="javascript:(async()=&gt;{if(window.__sb)return;window.__sb=1;const APP=&#x27;https://mr-a101.github.io/schedule-organizer&#x27;;const D=[[&#x27;sun&#x27;,/الأحد|الاحد/],[&#x27;mon&#x27;,/الإثنين|الاثنين/],[&#x27;tue&#x27;,/الثلاثاء/],[&#x27;wed&#x27;,/الأربعاء|الاربعاء/],[&#x27;thu&#x27;,/الخميس/]];const nd=s=&gt;String(s||&#x27;&#x27;).replace(/[٠-٩]/g,d=&gt;&#x27;٠١٢٣٤٥٦٧٨٩&#x27;.indexOf(d));const sl=t=&gt;new Promise(r=&gt;setTimeout(r,t));const box=document.createElement(&#x27;div&#x27;);box.dir=&#x27;rtl&#x27;;box.style.cssText=&#x27;position:fixed;top:10px;left:10px;right:10px;max-width:420px;margin:auto;z-index:2147483647;background:white;color:black;border:1px solid gray;border-radius:12px;padding:14px;font:14px/1.7 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px&#x27;;const msg=document.createElement(&#x27;div&#x27;);box.appendChild(msg);document.body.appendChild(box);msg.textContent=&#x27;جاري سحب كل الصفحات... لا تغلق الصفحة.&#x27;;const mk=(t,f,pr)=&gt;{const b=document.createElement(&#x27;button&#x27;);b.textContent=t;b.style.cssText=&#x27;padding:12px;border-radius:10px;font-size:15px;font-weight:700;border:1px solid rgb(15,118,110);background:&#x27;+(pr?&#x27;rgb(15,118,110)&#x27;:&#x27;rgb(241,245,249)&#x27;)+&#x27;;color:&#x27;+(pr?&#x27;white&#x27;:&#x27;black&#x27;);b.onclick=f;box.appendChild(b);};const close=()=&gt;{box.remove();window.__sb=0;};const out=[],seen=new Set();let pages=0,why=&#x27;&#x27;;const sig=()=&gt;[...document.querySelectorAll(&#x27;table tr&#x27;)].map(r=&gt;r.innerText).join(&#x27;|&#x27;);function scrape(){let n=0;document.querySelectorAll(&#x27;table tr&#x27;).forEach((tr,i)=&gt;{const c=[...tr.children].map(x=&gt;x.innerText.trim());if(c.length!==5||c[0].indexOf(&#x27;\n&#x27;)&lt;0)return;const m=c[0].split(&#x27;\n&#x27;).map(v=&gt;v.trim()).filter(Boolean);const s=c[3].split(&#x27;\n&#x27;).map(v=&gt;v.trim()).filter(Boolean);const code=m.find(v=&gt;/^[A-Za-z]{1,5}\s*\d{2,5}$/.test(v))||&#x27;&#x27;;const sec=nd(m.join(&#x27; &#x27;)).match(/(?:الشعبة|شعبة)\s*(\d+)/);const type=m.some(v=&gt;/عملي|معمل|تمارين/.test(v))?&#x27;عملي&#x27;:&#x27;نظري&#x27;;const blocks=[];s.forEach((l,k)=&gt;{const d=D.find(x=&gt;x[1].test(l));if(!d)return;const q=[...new Set((nd(s[k+1]).match(/\d+/g)||[]).map(Number).filter(x=&gt;x&gt;=1&amp;&amp;x&lt;=13))].sort((a,b)=&gt;a-b);if(!q.length)return;const room=/قاعة|القاعة/.test(s[k+2]||&#x27;&#x27;)?(s[k+3]||&#x27;&#x27;):&#x27;&#x27;;let st=q[0],pv=q[0];const add=(a,z)=&gt;{const b={day:d[0],startPeriod:a,endPeriod:z,type};if(room&amp;&amp;room!==&#x27;-&#x27;)b.room=room;blocks.push(b);};for(let i=1;i&lt;q.length;i++){if(q[i]!==pv+1){add(st,pv);st=q[i];}pv=q[i];}add(st,pv);});if(!blocks.length)return;n++;const o={code:code,name:m[0],crn:sec?sec[1]:String(i),hours:Math.max(1,Math.min(6,parseInt(nd(c[1]))||2)),instructor:c[4]||&#x27;&#x27;,closed:/مغلق|مغلقة|مكتمل|غير متاح/.test(c[2]),blocks:blocks};const key=o.code+&#x27;|&#x27;+o.crn+&#x27;|&#x27;+JSON.stringify(blocks);if(seen.has(key))return;seen.add(key);o.id=&#x27;ext-&#x27;+o.crn+&#x27;-&#x27;+out.length;out.push(o);});return n;}try{for(let p=1;p&lt;=80;p++){const sg=sig();if(!scrape()){why=p&gt;1?&#x27;لم أتعرف على مقررات في الصفحة &#x27;+p:&#x27;&#x27;;break;}pages++;const nx=[...document.querySelectorAll(&#x27;.ui-paginator-next&#x27;)].find(e=&gt;!e.closest(&#x27;.ui-state-disabled&#x27;)&amp;&amp;e.getBoundingClientRect().width&gt;0);if(!nx){why=&#x27;انتهت الصفحات&#x27;;break;}nx.click();const t=Date.now();let ok=0;while(Date.now()-t&lt;10000){await sl(200);if(sig()!==sg){ok=1;break;}}if(!ok){why=&#x27;الجدول لم يتغير بعد الضغط على التالي (صفحة &#x27;+p+&#x27;)&#x27;;break;}let cur=sig();while(Date.now()-t&lt;10000){await sl(350);const a=sig();if(a===cur)break;cur=a;}}}catch(e){why=&#x27;خطأ: &#x27;+e.message;}if(!out.length){msg.textContent=&#x27;ما لقيت مقررات. افتح صفحة المقررات المطروحة ثم أعد المحاولة.&#x27;+(why?&#x27; (&#x27;+why+&#x27;)&#x27;:&#x27;&#x27;);mk(&#x27;إغلاق&#x27;,close,0);return;}msg.textContent=&#x27;تم سحب &#x27;+out.length+&#x27; شعبة من &#x27;+pages+&#x27; صفحة.&#x27;+(why?&#x27; (&#x27;+why+&#x27;)&#x27;:&#x27;&#x27;);const url=APP+&#x27;/\x23import=&#x27;+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(out)))));mk(&#x27;فتح في مُنظّم الجدول&#x27;,()=&gt;{window.open(url,&#x27;_blank&#x27;)||(location.href=url);},1);mk(&#x27;نسخ JSON&#x27;,()=&gt;{navigator.clipboard.writeText(JSON.stringify(out,null,2)).then(()=&gt;{msg.textContent=&#x27;تم نسخ &#x27;+out.length+&#x27; شعبة.&#x27;;},()=&gt;{msg.textContent=&#x27;تعذر النسخ.&#x27;;});},0);mk(&#x27;إغلاق&#x27;,close,0);})();">سحب المقررات</a></p>
+  </div>
+
+  <div class="card">
+    <h2>الخطوة 3: استخدمها</h2>
+    <ol>
+      <li>ادخل بوابة الجامعة وافتح صفحة <strong>المقررات المطروحة</strong>.</li>
+      <li>شغّل الإشارة: في سفاري افتح الإشارات المرجعية واضغطها. في كروم أندرويد اكتب <code>سحب المقررات</code> في شريط العنوان واختر الإشارة من الاقتراحات.</li>
+      <li>انتظر لين يخلص السحب (يمر على كل الصفحات)، ثم اضغط <strong>فتح في مُنظّم الجدول</strong>.</li>
+    </ol>
+  </div>
+
+  <div class="note">
+    <strong>ملاحظة:</strong> إذا طلع لك جدول البوابة بشكل مختلف على الجوال (بطاقات بدل جدول)، فعّل <strong>طلب موقع سطح المكتب</strong> من قائمة المتصفح ثم أعد المحاولة.
+    وإذا ما فتح المُنظّم، استخدم زر <strong>نسخ JSON</strong> والصقه في نافذة الاستيراد داخل المُنظّم.
+  </div>
+</main>
+<script>
+(function () {
+  var btn = document.getElementById('copy');
+  var ta = document.getElementById('code');
+  var state = document.getElementById('state');
+  function done(ok) { state.textContent = ok ? 'تم النسخ! الحين أنشئ الإشارة وألصقه في عنوانها.' : 'تعذر النسخ التلقائي، اضغط على الكود مطولاً وانسخه يدوياً.'; }
+  btn.addEventListener('click', function () {
+    function fallback() {
+      try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); done(document.execCommand('copy')); }
+      catch (e) { done(false); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { done(true); }, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>
